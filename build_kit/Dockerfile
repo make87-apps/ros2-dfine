@@ -8,7 +8,25 @@ ENV DEBIAN_FRONTEND=noninteractive
 RUN apt-get update && apt-get install -y --no-install-recommends \
     build-essential cmake python3-colcon-common-extensions \
     ros-${ROS_DISTRO}-vision-msgs \
+    wget \
+    ca-certificates \
     && rm -rf /var/lib/apt/lists/*
+
+# Install ONNX Runtime with architecture detection
+RUN ARCH=$(dpkg --print-architecture) && \
+    if [ "$ARCH" = "amd64" ]; then \
+    ONNX_ARCH="x64"; \
+    elif [ "$ARCH" = "arm64" ]; then \
+    ONNX_ARCH="aarch64"; \
+    else \
+    echo "Unsupported architecture: $ARCH" && exit 1; \
+    fi && \
+    wget -q https://github.com/microsoft/onnxruntime/releases/download/v1.16.3/onnxruntime-linux-${ONNX_ARCH}-1.16.3.tgz \
+    && tar -xzf onnxruntime-linux-${ONNX_ARCH}-1.16.3.tgz \
+    && cp -r onnxruntime-linux-${ONNX_ARCH}-1.16.3/include/* /usr/local/include/ \
+    && cp -r onnxruntime-linux-${ONNX_ARCH}-1.16.3/lib/* /usr/local/lib/ \
+    && ldconfig \
+    && rm -rf onnxruntime-linux-${ONNX_ARCH}-1.16.3*
 
 # Workspace lives at /opt/ws; your Docker build context is the repo root (.)
 WORKDIR /opt/ws
@@ -28,7 +46,24 @@ RUN apt-get update && apt-get install -y --no-install-recommends \
     ros-${ROS_DISTRO}-rmw-zenoh-cpp \
     ros-${ROS_DISTRO}-vision-msgs \
     jq \
+    wget \
+    ca-certificates \
     && rm -rf /var/lib/apt/lists/*
+
+# Install ONNX Runtime in runtime stage with architecture detection
+RUN ARCH=$(dpkg --print-architecture) && \
+    if [ "$ARCH" = "amd64" ]; then \
+    ONNX_ARCH="x64"; \
+    elif [ "$ARCH" = "arm64" ]; then \
+    ONNX_ARCH="aarch64"; \
+    else \
+    echo "Unsupported architecture: $ARCH" && exit 1; \
+    fi && \
+    wget -q https://github.com/microsoft/onnxruntime/releases/download/v1.16.3/onnxruntime-linux-${ONNX_ARCH}-1.16.3.tgz \
+    && tar -xzf onnxruntime-linux-${ONNX_ARCH}-1.16.3.tgz \
+    && cp -r onnxruntime-linux-${ONNX_ARCH}-1.16.3/lib/* /usr/local/lib/ \
+    && ldconfig \
+    && rm -rf onnxruntime-linux-${ONNX_ARCH}-1.16.3*
 
 # Copy only the built install tree
 COPY --from=builder /opt/ws/install /opt/ws/install

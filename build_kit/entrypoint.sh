@@ -20,8 +20,8 @@ readonly SCRIPT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
 readonly PROJECT_DIR="${PROJECT_DIR:-/home/state/code}"
 readonly ROS_ENTRYPOINT="${ROS_ENTRYPOINT:-/ros_entrypoint.sh}"
 readonly SETUP_SCRIPT="${SETUP_SCRIPT:-install/setup.bash}"
-readonly PACKAGE_NAME="${PACKAGE_NAME:-make87_listener_cpp}"
-readonly NODE_NAME="${NODE_NAME:-listener}"
+readonly PACKAGE_NAME="${PACKAGE_NAME:-ros2-dfine}"
+readonly NODE_NAME="${NODE_NAME:-dfine}"
 
 # Zenoh configuration
 readonly ZENOH_LISTEN_PORT=7447
@@ -127,6 +127,21 @@ validate_make87_config() {
     fi
 
     log_info "MAKE87_CONFIG validation passed"
+}
+
+validate_model_path() {
+    log_info "Validating model path..."
+
+    local model_path="${ONNX_MODEL_PATH:-/model/model.onnx}"
+
+    if [[ ! -f "${model_path}" ]]; then
+        log_warn "Model file not found at: ${model_path}"
+        log_warn "DFine model will run in dummy mode without actual inference"
+    else
+        log_info "Model file found at: ${model_path}"
+    fi
+
+    export ONNX_MODEL_PATH="${model_path}"
 }
 
 check_port_in_use() {
@@ -439,6 +454,7 @@ main() {
     validate_environment
     validate_git_environment
     validate_make87_config
+    validate_model_path
 
     # Development environment setup
     setup_development_environment

@@ -12,6 +12,14 @@ find_package(std_msgs REQUIRED)
 find_package(sensor_msgs REQUIRED)
 find_package(vision_msgs REQUIRED)
 
+# Find ONNX Runtime
+find_path(ONNXRUNTIME_INCLUDE_DIR onnxruntime_cxx_api.h PATHS /usr/local/include)
+find_library(ONNXRUNTIME_LIB onnxruntime PATHS /usr/local/lib)
+
+if(NOT ONNXRUNTIME_INCLUDE_DIR OR NOT ONNXRUNTIME_LIB)
+  message(FATAL_ERROR "ONNX Runtime not found. Please install ONNX Runtime.")
+endif()
+
 # Fetch nlohmann/json
 include(FetchContent)
 FetchContent_Declare(
@@ -23,7 +31,15 @@ FetchContent_MakeAvailable(nlohmann_json)
 
 add_executable(dfine src/dfine.cpp)
 ament_target_dependencies(dfine rclcpp std_msgs sensor_msgs vision_msgs)
-target_link_libraries(dfine nlohmann_json::nlohmann_json)
+
+# Include ONNX Runtime headers
+target_include_directories(dfine PRIVATE ${ONNXRUNTIME_INCLUDE_DIR})
+
+# Link libraries
+target_link_libraries(dfine
+  nlohmann_json::nlohmann_json
+  ${ONNXRUNTIME_LIB}
+)
 
 install(TARGETS dfine
   RUNTIME DESTINATION lib/${PROJECT_NAME})
