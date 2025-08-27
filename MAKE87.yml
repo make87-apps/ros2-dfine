@@ -1,37 +1,31 @@
 version: 1
 interfaces:
-  - name: zenoh
+  - name: ros
     protocol: zenoh
     default_port:
       name: zenoh
       protocol: TCP
       target_port: 7447
     subscribers:
-      - name: incoming_message
+      - name: image_subscriber
         spec:
-          make87_message: make87_messages.text.PlainText
-        encoding: proto
-        config:
-          type: object
-          properties:
-            handler:
-              type: object
-              properties:
-                handler_type:
-                  type: string
-                  enum: [ FIFO, RING ]
-                  default: RING
-                capacity:
-                  type: integer
-                  minimum: 0
-                  description: "Capacity of the handler. For FIFO, this is the maximum number of messages it can hold. For RING, this is the size of the ring buffer."
-                  default: 10
+          string: sensor_msgs.msg.Image
+        encoding: cdr
+    publishers:
+      - name: bounding_box_publisher
+        spec:
+          string: vision_msgs.msg.BoundingBox2D
+        encoding: cdr
 container_config:
   environment:
-    RUST_LOG: info
+    ROS_DOMAIN_ID: 87
+  volumes:
+    - /etc/localtime:/etc/localtime:ro
 build:
-  build_kit:
-    name: rust
+  custom:
+    dockerfile: build_kit/Dockerfile
 dev_build:
-  build_kit:
-    name: rust
+  custom:
+    dockerfile: build_kit/Dockerfile.dev
+    build_additions:
+      ssh: ssh_server
